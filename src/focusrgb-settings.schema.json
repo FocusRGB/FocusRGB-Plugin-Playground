@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "description": "Restart Web Preview after changing browser preferences.",
+  "fields": [
+    {
+      "id": "autoOpenBrowser",
+      "displayName": "Open preview on startup",
+      "description": "Open the local preview in your default browser.",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "id": "previewUrl",
+      "displayName": "Preview URL",
+      "description": "Copy this private link to reopen the current session.",
+      "type": "string",
+      "readOnly": true,
+      "default": ""
+    }
+  ]
+}

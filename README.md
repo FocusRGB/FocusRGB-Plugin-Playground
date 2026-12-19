@@ -4,11 +4,11 @@ See live native RGB output on a monitor without connecting physical lights. Moni
 
 ## Start a preview
 
-1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture. Use a FocusRGB build with protocol 1.6 and [loopback resources and read-only settings](https://github.com/FocusRGB/FocusRGB/issues/256).
-2. Install the Web Preview ZIP through FocusRGB and start the driver. Your default browser opens an empty canvas on first use.
+1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture. Use a FocusRGB build with protocol 1.6, [loopback resources and read-only settings](https://github.com/FocusRGB/FocusRGB/issues/256) and [native frames for output plugins](https://github.com/FocusRGB/FocusRGB/issues/259).
+2. In FocusRGB, open **Plugins**, install the Web Preview ZIP and start the output plugin. Your default browser opens an empty canvas on first use.
 3. Choose **Add component**. Pick a keyboard, mouse, LED strip, fan ring or light bar. Set a name, LED count and shape, then save.
-4. Drag the title to move the component or its lower right corner to resize it. **Edit** also lets you remove it. Only added components appear in FocusRGB Devices.
-5. In FocusRGB Layout, place the virtual devices and set up native output for your profiles. Switch focus to compare the live colors. Changing a shape or LED count can require a new placement. Moving or resizing in the browser has no effect on FocusRGB coordinates.
+4. Drag the title to move the component or its lower right corner to resize it. **Edit** also lets you remove it. Each saved component appears as a virtual device in **Devices**.
+5. Place the virtual devices on the FocusRGB **Layout Canvas** and set up native output for your profiles. Switch focus to compare the live colors. Changing a shape or LED count can require a new placement. Moving or resizing in the browser has no effect on FocusRGB coordinates.
 
 To reopen the page or watch in another tab, copy **Preview URL** from plugin settings. Keep the link private. Anyone with the link on this computer can view and edit the layout. It changes each session. Turn off **Open preview on startup** and restart the plugin to open the page manually.
 

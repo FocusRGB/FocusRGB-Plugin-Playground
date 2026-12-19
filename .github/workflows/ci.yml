@@ -24,8 +24,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - run: python -m pip install playwright==1.66.1
-      - run: python tests/browser.py
       - name: Run tagged driver conformance with two virtual LEDs
         run: |
           $kit = 'build/artifacts/plugin-conformance.py'

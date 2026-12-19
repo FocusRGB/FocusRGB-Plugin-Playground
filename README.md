@@ -21,17 +21,15 @@ To reopen the page or watch in another tab, copy **Preview URL** from plugin set
 
 ## Build and test
 
-Use the .NET 10 SDK, Python 3.13 and Microsoft Edge. The plugin uses published FocusRgb.PluginSdk 1.6.0. No other repository is needed.
+On Windows, you only need the .NET 10 SDK and Microsoft Edge. The xUnit suite uses Playwright for .NET to run the two-tab rendering test in the installed Edge browser. The plugin uses published FocusRgb.PluginSdk 1.6.0.
 
 ```powershell
 dotnet restore WebPreview.slnx
 dotnet build WebPreview.slnx -c Release --no-restore --disable-build-servers
 $env:MSBUILDDISABLENODEREUSE = '1'
 dotnet test --solution WebPreview.slnx -c Release --no-build
-python -m pip install playwright==1.66.1
-python tests/browser.py
 powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1
 dotnet build-server shutdown
 ```
 
-CI also runs the spec-v1.6.0 conformance script against a populated fixture with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.
+CI uses Python only for the external spec-v1.6.0 conformance script, which runs against a populated fixture with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.

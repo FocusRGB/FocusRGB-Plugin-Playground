@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Playwright;
 using Xunit;
+using static Microsoft.Playwright.Assertions;
 
 namespace FocusRgb.Plugin.WebPreview.Tests
 {
@@ -102,13 +104,94 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             Assert.Equal(0, (await DevicesAsync()).GetArrayLength());
         }
 
-        private Task<JsonElement> FrameAsync(int sequence, string rgb) => CallAsync("driver/frame", new
+        private Task<JsonElement> FrameAsync(int sequence, string rgb, string? deviceId = null) => CallAsync("driver/frame", new
         {
-            sequence, devices = new[] { new { deviceId = _item.Key, zones = new[] { new { zoneId = "main", rgb } } } }
+            sequence, devices = new[] { new { deviceId = deviceId ?? _item.Key, zones = new[] { new { zoneId = "main", rgb } } } }
         });
 
         private static string Outcome(JsonElement response) =>
             response.GetProperty("result").GetProperty("outcomes")[0].GetProperty("outcome").GetString()!;
+
+        [Fact]
+        public async Task Preview_SynchronizesLayoutAndPixels_WhenTwoTabsWatchTheDriver()
+        {
+            await StartAsync();
+            using var playwright = await Playwright.CreateAsync();
+            await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge" });
+            await using var context = await browser.NewContextAsync();
+            context.SetDefaultTimeout(5000);
+            var pages = new[] { await context.NewPageAsync(), await context.NewPageAsync() };
+            foreach (var page in pages)
+            {
+                await page.GotoAsync(_client.BaseAddress!.AbsoluteUri);
+                await Expect(page.Locator("#connection")).ToHaveTextAsync("Connected");
+            }
+
+            var editor = pages[0];
+            await editor.Locator("#add").ClickAsync();
+            await editor.Locator("#type").SelectOptionAsync("strip");
+            await editor.Locator("#count").FillAsync("2");
+            await editor.GetByText("Save").ClickAsync();
+            Assert.Equal("driver/statusChanged", (await ReadAsync()).GetProperty("method").GetString());
+            foreach (var page in pages)
+            {
+                await Expect(page.Locator("canvas")).ToBeVisibleAsync();
+            }
+            foreach (var (handle, property) in new[] { (".handle", "left"), (".grip", "width") })
+            {
+                var box = await editor.Locator(handle).BoundingBoxAsync();
+                Assert.NotNull(box);
+                var before = await editor.Locator("article").EvaluateAsync<int>("(el, prop) => parseInt(el.style[prop])", property);
+                await editor.Mouse.MoveAsync(box.X + 6, box.Y + 6);
+                await editor.Mouse.DownAsync();
+                await editor.Mouse.MoveAsync(box.X + 46, box.Y + 16);
+                await editor.Mouse.UpAsync();
+                foreach (var page in pages)
+                {
+                    await Expect(page.Locator("article")).ToHaveCSSAsync(property, $"{before + 40}px");
+                }
+            }
+
+            Task CheckPixelsAsync(int[][] colors, int timeout) => Task.WhenAll(pages.Select(page =>
+                page.WaitForFunctionAsync("""
+                    colors => {
+                        const canvas = document.querySelector("canvas");
+                        const ctx = canvas.getContext("2d");
+                        return colors.every((rgb, i) => {
+                            const x = canvas.width * (.25 + i / 2);
+                            const pixel = ctx.getImageData(x, canvas.height / 2, 1, 1).data;
+                            return rgb.every((value, j) => pixel[j] === value);
+                        });
+                    }
+                    """, colors, new() { Timeout = timeout })));
+
+            var key = Assert.Single((await DevicesAsync()).EnumerateArray()).GetProperty("deviceId").GetString()!;
+            async Task SendFrameAsync(int sequence)
+            {
+                Assert.Equal("accepted", Outcome(await FrameAsync(sequence, "/wAAAP8A", key)));
+                await CheckPixelsAsync([[255, 0, 0], [0, 255, 0]], 4000);
+            }
+
+            int[][] off = [[38, 43, 55], [38, 43, 55]];
+            await SendFrameAsync(1);
+            Assert.Equal("released", Outcome(await CallAsync("driver/release", new { deviceIds = new[] { key } })));
+            await CheckPixelsAsync(off, 1200);
+
+            var idle = Stopwatch.StartNew();
+            await SendFrameAsync(2);
+            await CheckPixelsAsync(off, 4000);
+            Assert.InRange(idle.ElapsedMilliseconds, 1700, 4000);
+
+            await SendFrameAsync(3);
+            _process.StandardInput.Close();
+            await _process.WaitForExitAsync(_token).WaitAsync(TimeSpan.FromSeconds(5), _token);
+            Assert.Equal(0, _process.ExitCode);
+            await CheckPixelsAsync(off, 1200);
+            foreach (var page in pages)
+            {
+                await Expect(page.Locator("#connection")).ToHaveTextAsync("Disconnected");
+            }
+        }
 
         [Fact]
         public async Task Frame_RejectsMalformedStaleOrResizedTargets_WhenInventoryChanges()

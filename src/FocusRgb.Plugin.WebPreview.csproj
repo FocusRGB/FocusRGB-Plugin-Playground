@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.6.0]" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Web/*" />
+    <InternalsVisibleTo Include="FocusRgb.Plugin.WebPreview.Tests" />
+    <None Update="focusrgb-*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../LICENSE" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

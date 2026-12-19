@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      MSBUILDDISABLENODEREUSE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore WebPreview.slnx
+      - run: dotnet build WebPreview.slnx -c Release --no-restore --disable-build-servers
+      - run: dotnet test --solution WebPreview.slnx -c Release --no-build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Run tagged driver conformance with two virtual LEDs
+        run: |
+          $kit = 'build/artifacts/plugin-conformance.py'
+          Invoke-WebRequest 'https://raw.githubusercontent.com/FocusRGB/FocusRGB/spec-v1.6.0/sdk/conformance/plugin-conformance.py' -OutFile $kit
+          Copy-Item tests/fixture build/artifacts/conformance -Recurse
+          $env:FOCUSRGB_PLUGIN_DATA_DIRECTORY = (Resolve-Path build/artifacts/conformance).Path
+          python $kit --plugin-id web-preview --contract 1.6 -- dotnet build/artifacts/bin/FocusRgb.Plugin.WebPreview/release/FocusRgb.Plugin.WebPreview.dll
+      - run: ./package.ps1
+      - if: always()
+        run: dotnet build-server shutdown

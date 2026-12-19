@@ -17,6 +17,14 @@ namespace FocusRgb.Plugin.WebPreview.Tests
         private readonly CancellationToken _token = TestContext.Current.CancellationToken;
         private int _id;
 
+        [Fact]
+        public void Manifest_DeclaresOnlyOutputRole_WhenBuilt()
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "focusrgb-plugin.json");
+            var manifest = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(path));
+            Assert.Equal("output", Assert.Single(manifest.GetProperty("roles").EnumerateArray()).GetString());
+        }
+
         private async Task<JsonElement> ReadAsync()
         {
             var line = await _process.StandardOutput.ReadLineAsync(_token).AsTask().WaitAsync(TimeSpan.FromSeconds(6), _token);
@@ -113,7 +121,7 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             response.GetProperty("result").GetProperty("outcomes")[0].GetProperty("outcome").GetString()!;
 
         [Fact]
-        public async Task Preview_SynchronizesLayoutAndPixels_WhenTwoTabsWatchTheDriver()
+        public async Task Preview_SynchronizesLayoutAndPixels_WhenTwoTabsWatchTheOutputPlugin()
         {
             await StartAsync();
             using var playwright = await Playwright.CreateAsync();

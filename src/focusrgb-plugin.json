@@ -6,7 +6,7 @@
   "entryPoint": "FocusRgb.Plugin.WebPreview.dll",
   "operatingSystems": ["windows"],
   "architectures": ["x64", "arm64"],
-  "roles": ["driver"],
+  "roles": ["output"],
   "resources": ["network.listen.loopback", "filesystem.write", "process.start"],
   "license": "MIT",
   "source": "https://github.com/FocusRGB/FocusRGB-Plugin-WebPreview"

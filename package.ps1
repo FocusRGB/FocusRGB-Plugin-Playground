@@ -31,11 +31,11 @@ try {
     $plugin = Get-Content $manifest -Raw | ConvertFrom-Json
     $settings = Get-Content "$publish/focusrgb-settings.schema.json" -Raw | ConvertFrom-Json
     if ($plugin.id -cne 'web-preview' -or $plugin.contractVersion -cne '1.6' -or $plugin.schemaVersion -ne 1 -or
-        ($plugin.roles -join ',') -cne 'driver' -or ($plugin.resources -join ',') -cne 'network.listen.loopback,filesystem.write,process.start' -or
+        ($plugin.roles -join ',') -cne 'output' -or ($plugin.resources -join ',') -cne 'network.listen.loopback,filesystem.write,process.start' -or
         ($plugin.operatingSystems -join ',') -cne 'windows' -or ($plugin.architectures -join ',') -cne 'x64,arm64' -or
         $plugin.license -cne 'MIT' -or !$archive.GetEntry($plugin.entryPoint) -or
         $settings.schemaVersion -ne 1 -or $settings.fields[0].id -cne 'autoOpenBrowser' -or $settings.fields[1].id -cne 'previewUrl' -or !$settings.fields[1].readOnly) {
-        throw 'Invalid driver manifest or settings schema'
+        throw 'Invalid output plugin manifest or settings schema'
     }
     foreach ($entry in $archive.Entries) {
         $stream = $entry.Open()

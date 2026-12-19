@@ -139,6 +139,7 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             }
             foreach (var (handle, property) in new[] { (".handle", "left"), (".grip", "width") })
             {
+                var revision = await editor.EvaluateAsync<int>("layout.revision");
                 var box = await editor.Locator(handle).BoundingBoxAsync();
                 Assert.NotNull(box);
                 var before = await editor.Locator("article").EvaluateAsync<int>("(el, prop) => parseInt(el.style[prop])", property);
@@ -146,6 +147,8 @@ namespace FocusRgb.Plugin.WebPreview.Tests
                 await editor.Mouse.DownAsync();
                 await editor.Mouse.MoveAsync(box.X + 46, box.Y + 16);
                 await editor.Mouse.UpAsync();
+                // The optimistic drag style can match before the server update replaces the handles.
+                await editor.WaitForFunctionAsync("previous => layout.revision > previous", revision);
                 foreach (var page in pages)
                 {
                     await Expect(page.Locator("article")).ToHaveCSSAsync(property, $"{before + 40}px");

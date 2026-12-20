@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
-using FocusRgb.PluginSdk;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FocusRgb.Plugin.Playground
 {
-    internal sealed class PreviewServer(ComponentStore store, IPluginHost host) : IAsyncDisposable
+    internal sealed class PreviewServer(PreviewStore store, LayoutStore layouts) : IAsyncDisposable
     {
         private readonly WebApplication _app = Create();
 
@@ -23,7 +22,7 @@ namespace FocusRgb.Plugin.Playground
             builder.WebHost.ConfigureKestrel(options =>
             {
                 options.Listen(IPAddress.Loopback, 0);
-                options.Limits.MaxRequestBodySize = 131072;
+                options.Limits.MaxRequestBodySize = 1024 * 1024;
             });
             return builder.Build();
         }
@@ -84,11 +83,10 @@ namespace FocusRgb.Plugin.Playground
 
         private async Task EditAsync(HttpContext context)
         {
-            bool changed;
             try
             {
                 var layout = await context.Request.ReadFromJsonAsync<Layout>(context.RequestAborted);
-                changed = store.Edit(layout ?? throw new JsonException());
+                layouts.Edit(layout ?? throw new JsonException());
             }
             catch (JsonException)
             {
@@ -100,10 +98,6 @@ namespace FocusRgb.Plugin.Playground
                 context.Response.StatusCode = 409;
                 return;
             }
-            if (changed)
-            {
-                await host.NotifyDriverStatusChangedAsync();
-            }
             context.Response.StatusCode = 204;
         }
 
@@ -111,29 +105,32 @@ namespace FocusRgb.Plugin.Playground
         {
             response.ContentType = "text/event-stream";
             int revision = -1;
-            Dictionary<string, Frame>? previous = null;
+            long inventoryRevision = -1;
+            Dictionary<string, Dictionary<string, string>>? previous = null;
             long heartbeat = 0;
             while (!token.IsCancellationRequested)
             {
-                var (layout, inventory, frames, generation) = store.Snapshot();
+                var layout = layouts.Current;
+                var (drivers, currentRevision, frames, generation) = store.Snapshot();
                 bool edited = revision != layout.Revision;
-                if (edited || previous == null || previous.Count != frames.Count
+                bool replaced = inventoryRevision != currentRevision;
+                if (edited || replaced || previous == null || previous.Count != frames.Count
                     || frames.Any(p => previous.GetValueOrDefault(p.Key) != p.Value)
                     || Environment.TickCount64 >= heartbeat)
                 {
                     var data = JsonSerializer.Serialize(new
                     {
                         layout = edited ? layout : null,
-                        leds = edited ? inventory.Devices.ToDictionary(d => d.DeviceId, d => d.Zones[0].Leds) : null,
-                        types = revision < 0 ? Components.Types : null,
+                        drivers = replaced ? drivers : null,
                         frames
                     }, JsonSerializerOptions.Web);
-                    if (!store.IsCurrent(generation))
+                    if (!store.IsCurrent(generation) || layouts.Current != layout)
                     {
                         continue;
                     }
                     await response.WriteAsync($"data: {data}\n\n", token);
                     revision = layout.Revision;
+                    inventoryRevision = currentRevision;
                     previous = frames;
                     heartbeat = Environment.TickCount64 + 1000;
                 }

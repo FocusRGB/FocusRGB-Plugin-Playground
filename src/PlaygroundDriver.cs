@@ -5,9 +5,8 @@ namespace FocusRgb.Plugin.Playground
 {
     internal sealed class PlaygroundDriver(string directory) : IFocusRgbPlugin, IAsyncDisposable
     {
-        private readonly ComponentStore _store = new(directory);
+        private readonly PreviewStore _store = new();
         private PreviewServer? _server;
-        private IPluginHost? _host;
 
         public static async Task Main()
         {
@@ -16,13 +15,11 @@ namespace FocusRgb.Plugin.Playground
             await PluginServer.RunAsync(driver, Console.In, Console.Out, Console.Error);
         }
 
-        public void Connect(IPluginHost host) => _host = host;
-
         public async Task<InitializeResult> InitializeAsync(InitializeParameters parameters, CancellationToken cancellationToken)
         {
             if (_server == null)
             {
-                var server = new PreviewServer(_store, _host!);
+                var server = new PreviewServer(_store, new LayoutStore(directory));
                 try
                 {
                     Settings.Start(directory, await server.StartAsync(cancellationToken));
@@ -36,36 +33,22 @@ namespace FocusRgb.Plugin.Playground
             }
             return new InitializeResult
             {
-                PluginId = "playground", PluginVersion = "0.1.0", ContractVersion = "1.6",
-                Capabilities =
-                [
-                    new() { Id = DriverCapabilities.Devices, Support = "supported" },
-                    new() { Id = DriverCapabilities.Frames, Support = "supported" },
-                    new() { Id = DriverCapabilities.Status, Support = "supported" }
-                ]
+                PluginId = "playground", PluginVersion = "0.1.0", ContractVersion = "1.7",
+                Capabilities = [new() { Id = PreviewCapabilities.Devices, Support = "supported" }]
             };
         }
 
-        public Task<DriverDevicesListResult> ListDriverDevicesAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(_store.Inventory);
+        public Task OnPreviewInventoryAsync(IReadOnlyList<PreviewDriver> drivers, CancellationToken cancellationToken)
+        {
+            _store.Replace(drivers);
+            return Task.CompletedTask;
+        }
 
-        public Task<DriverFrameResult> WriteDriverFrameAsync(DriverFrameParameters parameters,
-            CancellationToken cancellationToken) => Task.FromResult(new DriverFrameResult
-            {
-                Outcomes = parameters.Devices.Select(device => new DriverFrameOutcome
-                {
-                    DeviceId = device.DeviceId, Outcome = _store.Write(device) ? "accepted" : "rejected"
-                }).ToArray()
-            });
-
-        public Task<DriverReleaseResult> ReleaseDriverAsync(DriverReleaseParameters parameters,
-            CancellationToken cancellationToken) => Task.FromResult(new DriverReleaseResult
-            {
-                Outcomes = parameters.DeviceIds.Select(id => new DriverReleaseOutcome
-                {
-                    DeviceId = id, Outcome = _store.Release(id) ? "released" : "nothing-to-release"
-                }).ToArray()
-            });
+        public Task OnPreviewFrameAsync(DriverFrameDevice frame, CancellationToken cancellationToken)
+        {
+            _store.Write(frame);
+            return Task.CompletedTask;
+        }
 
         public Task<PluginStatusResult> GetStatusAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new PluginStatusResult { Availability = "available" });
@@ -87,6 +70,7 @@ namespace FocusRgb.Plugin.Playground
             {
                 await _server.DisposeAsync();
                 _server = null;
+                _store.Replace([]);
             }
         }
     }

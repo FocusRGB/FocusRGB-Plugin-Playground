@@ -5,9 +5,14 @@ namespace FocusRgb.Plugin.Playground
 {
     internal static class Settings
     {
-        public static void Save(string path, object value)
+        public static void Save(string path, object value, int maxBytes = int.MaxValue)
         {
-            File.WriteAllBytes(path + ".tmp", JsonSerializer.SerializeToUtf8Bytes(value, JsonSerializerOptions.Web));
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(value, JsonSerializerOptions.Web);
+            if (bytes.Length > maxBytes)
+            {
+                throw new JsonException();
+            }
+            File.WriteAllBytes(path + ".tmp", bytes);
             File.Move(path + ".tmp", path, overwrite: true);
         }
 

@@ -13,35 +13,16 @@
     <strong>Focus<span>RGB</span></strong>
     <h1>Playground</h1>
     <output id="connection">Connecting</output>
-    <span id="usage"></span>
-    <button id="add" disabled>+ Add component</button>
+    <div id="drivers"></div>
   </header>
   <main>
     <section id="empty" hidden>
       <div aria-hidden="true"></div>
-      <h2>Build your Playground</h2>
-      <p>Add a component here, then place it in FocusRGB Layout to see live colors.</p>
+      <h2>No devices to preview</h2>
+      <p>Devices appear here when FocusRGB receives them from a driver.</p>
     </section>
     <div id="board"></div>
   </main>
-  <dialog aria-labelledby="heading">
-    <form>
-      <h2 id="heading"></h2>
-      <label>Component<select id="type"></select></label>
-      <label>Name<input id="name" required maxlength="128"></label>
-      <label>LED count<input id="count" type="number" min="1" max="4096" required></label>
-      <label>Shape<select id="shape">
-        <option value="grid">Grid</option><option value="ring">Ring</option>
-        <option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
-      </select></label>
-      <p>Changes to count or shape may require a new placement in FocusRGB.</p>
-      <footer>
-        <button id="remove" type="button">Remove</button>
-        <button id="cancel" type="button">Cancel</button>
-        <button>Save</button>
-      </footer>
-    </form>
-  </dialog>
   <div id="notice" role="alert" hidden></div>
 </body>
 </html>

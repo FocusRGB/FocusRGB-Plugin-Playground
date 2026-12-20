@@ -24,13 +24,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Run tagged driver conformance with two virtual LEDs
+      - name: Run tagged preview conformance
         run: |
           $kit = 'build/artifacts/plugin-conformance.py'
-          Invoke-WebRequest 'https://raw.githubusercontent.com/FocusRGB/FocusRGB/spec-v1.6.0/sdk/conformance/plugin-conformance.py' -OutFile $kit
+          Invoke-WebRequest 'https://raw.githubusercontent.com/FocusRGB/FocusRGB/spec-v1.7.0/sdk/conformance/plugin-conformance.py' -OutFile $kit
           Copy-Item tests/fixture build/artifacts/conformance -Recurse
           $env:FOCUSRGB_PLUGIN_DATA_DIRECTORY = (Resolve-Path build/artifacts/conformance).Path
-          python $kit --plugin-id playground --contract 1.6 -- dotnet build/artifacts/bin/FocusRgb.Plugin.Playground/release/FocusRgb.Plugin.Playground.dll
+          python $kit --plugin-id playground --contract 1.7 -- dotnet build/artifacts/bin/FocusRgb.Plugin.Playground/release/FocusRgb.Plugin.Playground.dll
       - run: ./package.ps1
       - if: always()
         run: dotnet build-server shutdown

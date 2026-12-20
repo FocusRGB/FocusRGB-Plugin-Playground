@@ -6,6 +6,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
-    <ProjectReference Include="../src/FocusRgb.Plugin.WebPreview.csproj" />
+    <ProjectReference Include="../src/FocusRgb.Plugin.Playground.csproj" />
   </ItemGroup>
 </Project>

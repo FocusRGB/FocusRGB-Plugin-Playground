@@ -1,7 +1,7 @@
 using System.Text.Json;
 using FocusRgb.Contracts;
 
-namespace FocusRgb.Plugin.WebPreview
+namespace FocusRgb.Plugin.Playground
 {
     internal sealed record Layout(int Revision, Component[] Items);
     internal sealed record Frame(string Rgb, long Until);

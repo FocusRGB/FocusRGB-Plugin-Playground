@@ -1,9 +1,9 @@
 using FocusRgb.Contracts;
 using FocusRgb.PluginSdk;
 
-namespace FocusRgb.Plugin.WebPreview
+namespace FocusRgb.Plugin.Playground
 {
-    internal sealed class WebPreviewDriver(string directory) : IFocusRgbPlugin, IAsyncDisposable
+    internal sealed class PlaygroundDriver(string directory) : IFocusRgbPlugin, IAsyncDisposable
     {
         private readonly ComponentStore _store = new(directory);
         private PreviewServer? _server;
@@ -11,7 +11,7 @@ namespace FocusRgb.Plugin.WebPreview
 
         public static async Task Main()
         {
-            await using var driver = new WebPreviewDriver(Environment.GetEnvironmentVariable("FOCUSRGB_PLUGIN_DATA_DIRECTORY")
+            await using var driver = new PlaygroundDriver(Environment.GetEnvironmentVariable("FOCUSRGB_PLUGIN_DATA_DIRECTORY")
                 ?? throw new InvalidOperationException("Missing plugin data directory."));
             await PluginServer.RunAsync(driver, Console.In, Console.Out, Console.Error);
         }
@@ -36,7 +36,7 @@ namespace FocusRgb.Plugin.WebPreview
             }
             return new InitializeResult
             {
-                PluginId = "web-preview", PluginVersion = "0.1.0", ContractVersion = "1.6",
+                PluginId = "playground", PluginVersion = "0.1.0", ContractVersion = "1.6",
                 Capabilities =
                 [
                     new() { Id = DriverCapabilities.Devices, Support = "supported" },

@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="src/FocusRgb.Plugin.WebPreview.csproj" />
-  <Project Path="tests/FocusRgb.Plugin.WebPreview.Tests.csproj" />
-</Solution>

@@ -52,6 +52,7 @@ article:hover, article:focus-within { z-index: 1; border-color: #708193 }
 .handle span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .zones { display: grid; grid-auto-rows: minmax(36px, 1fr); height: calc(100% - 36px); gap: 4px; overflow: auto }
 .zones section { display: grid; grid-template-rows: 16px minmax(0, 1fr); min-width: 0 }
+.zones section:only-child { grid-template-rows: minmax(0, 1fr) }
 small { color: #a7afc3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 canvas { display: block; width: 100%; height: 100%; border-radius: 6px; background: #090a0f }
 .grip {

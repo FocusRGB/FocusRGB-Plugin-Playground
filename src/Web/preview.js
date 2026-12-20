@@ -62,6 +62,18 @@ function drag(handle, node, item, resize) {
   };
 }
 
+function bounds(zone) {
+  if (!zone.leds?.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { x, y } of zone.leds) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, dx: maxX - minX, dy: maxY - minY };
+}
+
 function render() {
   board.replaceChildren();
   views.length = 0;
@@ -77,7 +89,14 @@ function render() {
 
   const columns = Math.max(1, Math.min(24, Math.floor(board.clientWidth / 340)));
   let slot = 0;
-  function arrange(deviceId) {
+  function arrange(deviceId, box) {
+    let width = 320, height = 200;
+    if (box && (box.dx || box.dy)) {
+      // The grid slot leaves 300 x 152 for the canvas after padding, border and title.
+      const scale = Math.min(300 / box.dx, 152 / box.dy);
+      width = Math.max(110, 20 + Math.round(box.dx * scale));
+      height = Math.max(84, 48 + Math.round(box.dy * scale));
+    }
     let x, y;
     do {
       // Fill another block to the right before exceeding the saved Y bound.
@@ -85,8 +104,8 @@ function render() {
       x = 16 + (slot % columns + Math.floor(row / 38) * columns) * 340;
       y = 16 + row % 38 * 220;
       slot++;
-    } while (occupied.some(c => x < c.x + c.width && x + 320 > c.x && y < c.y + c.height && y + 200 > c.y));
-    return { deviceId, x, y, width: 320, height: 200 };
+    } while (occupied.some(c => x < c.x + c.width && x + width > c.x && y < c.y + c.height && y + height > c.y));
+    return { deviceId, x, y, width, height };
   }
 
   for (const driver of drivers) {
@@ -95,7 +114,8 @@ function render() {
     badge.textContent = driver.displayName + " / " + driver.status;
     badges.append(badge);
     for (const device of driver.devices) {
-      const item = saved.get(device.deviceId) ?? arrange(device.deviceId);
+      const boxes = device.zones.map(bounds);
+      const item = saved.get(device.deviceId) ?? arrange(device.deviceId, boxes.length === 1 ? boxes[0] : null);
       const node = document.createElement("article");
       node.classList.toggle("offline", !device.online);
       node.innerHTML = '<div class="handle"><span></span></div><div class="zones"></div><div class="grip"></div>';
@@ -106,14 +126,17 @@ function render() {
       drag(node.querySelector(".handle"), node, item, false);
       drag(node.querySelector(".grip"), node, item, true);
       board.append(node);
-      for (const zone of device.zones) {
+      for (const [index, zone] of device.zones.entries()) {
         const section = document.createElement("section");
-        const label = document.createElement("small");
-        label.textContent = zone.zoneId;
+        if (device.zones.length > 1) {
+          const label = document.createElement("small");
+          label.textContent = zone.zoneId;
+          section.append(label);
+        }
         const canvas = document.createElement("canvas");
-        section.append(label, canvas);
+        section.append(canvas);
         node.querySelector(".zones").append(section);
-        views.push({ canvas, zone, deviceId: device.deviceId });
+        views.push({ canvas, zone, box: boxes[index], deviceId: device.deviceId });
       }
     }
   }
@@ -128,7 +151,7 @@ function render() {
 
 function paint() {
   for (const view of views) {
-    const { canvas, zone, deviceId } = view;
+    const { canvas, zone, box, deviceId } = view;
     const rgb = frames[deviceId]?.[zone.zoneId] ?? null;
     if (rgb === view.rgb) continue;
     view.rgb = rgb;
@@ -136,13 +159,22 @@ function paint() {
     const ctx = canvas.getContext("2d");
     const { width: w, height: h } = canvas;
     const count = zone.ledCount;
-    const spacing = zone.leds?.length ? Math.sqrt(w * h / count) : w / count;
-    const r = Math.max(.5, Math.min(10, h * .4, spacing * .35));
     ctx.clearRect(0, 0, w, h);
+    if (!count || !w || !h) continue;
+    let spacing = w / count, scale = 0;
+    if (box && (box.dx || box.dy)) {
+      const { dx, dy } = box;
+      const fit = Math.min(w / dx, h / dy);
+      spacing = Math.max(fit * Math.sqrt(dx * dy / count), fit * Math.max(dx, dy) / count);
+    }
+    const r = Math.max(.5, Math.min(10, w * .4, h * .4, spacing * .35));
+    if (box && (box.dx || box.dy)) {
+      scale = Math.min(box.dx ? (w - 2 * r) / box.dx : Infinity, box.dy ? (h - 2 * r) / box.dy : Infinity);
+    }
     for (let i = 0; i < count; i++) {
       const led = zone.leds?.[i];
-      const x = led ? r + led.x * (w - 2 * r) : (i + .5) * w / count;
-      const y = led ? r + led.y * (h - 2 * r) : h / 2;
+      const x = led ? w / 2 + (led.x - box.cx) * scale : (i + .5) * w / count;
+      const y = led ? h / 2 + (led.y - box.cy) * scale : h / 2;
       const j = i * 3;
       ctx.fillStyle = bytes
         ? "rgb(" + bytes.charCodeAt(j) + "," + bytes.charCodeAt(j + 1) + "," + bytes.charCodeAt(j + 2) + ")"

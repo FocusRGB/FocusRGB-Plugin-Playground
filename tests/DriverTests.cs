@@ -88,6 +88,9 @@ namespace FocusRgb.Plugin.Playground.Tests
                     new() { ZoneId = "strip", LedCount = 2 },
                     new() { ZoneId = "keys", LedCount = 1, Leds = [new("key", 0, 1)] }
                 ]),
+                new("demo/wide", "Wide", true, [
+                    new() { ZoneId = "wide", LedCount = 2, Leds = [new("a", 0, 0), new("b", 1, 0.35)] }
+                ]),
                 new("demo/spare", "Spare", false, [new() { ZoneId = "main", LedCount = 1 }])
             ]),
             new("sleep", "Sleep", "disabled", []),
@@ -187,6 +190,21 @@ namespace FocusRgb.Plugin.Playground.Tests
                 await Expect(page.Locator("article:first-child small")).ToHaveTextAsync(new[] { "strip", "keys" });
                 await Expect(page.Locator("#add, dialog")).ToHaveCountAsync(0);
             }
+            await Expect(editor.Locator("article:not(:first-child) small")).ToHaveCountAsync(0);
+            var wide = editor.Locator("article").Nth(1);
+            await Expect(wide).ToHaveCSSAsync("width", "320px");
+            await Expect(wide).ToHaveCSSAsync("height", "153px");
+            Assert.True(await wide.Locator("canvas").EvaluateAsync<bool>("""
+                c => {
+                    const ctx = c.getContext("2d");
+                    const lit = (x, y) => ctx.getImageData(x, y, 1, 1).data[3] > 0;
+                    // The 10px radius leaves 85px between centers on a 105px high canvas.
+                    const offset = (c.height / 2 - 10) / .35;
+                    return c.height === c.closest(".zones").clientHeight &&
+                        lit(c.width / 2 - offset, 10) && lit(c.width / 2 + offset, c.height - 10) &&
+                        !lit(10, 10) && !lit(c.width - 10, c.height - 10);
+                }
+                """));
             foreach (var (handle, property) in new[] { (".handle", "left"), (".grip", "width") })
             {
                 var revision = await editor.EvaluateAsync<int>("layout.revision");
@@ -229,7 +247,7 @@ namespace FocusRgb.Plugin.Playground.Tests
             foreach (var page in pages)
             {
                 Assert.True(await page.Locator("canvas").Nth(1).EvaluateAsync<bool>(
-                    "c => c.getContext('2d').getImageData(10, c.height - 10, 1, 1).data[2] === 255"));
+                    "c => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[2] === 255"));
             }
             await NotifyAsync("preview/frame", Frame());
             await CheckPixelsAsync(off, 2000);

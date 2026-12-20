@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace FocusRgb.Plugin.WebPreview
+namespace FocusRgb.Plugin.Playground
 {
     internal sealed class PreviewServer(ComponentStore store, IPluginHost host) : IAsyncDisposable
     {
@@ -75,7 +75,7 @@ namespace FocusRgb.Plugin.WebPreview
                 }
                 response.ContentType = asset.Item2 + "; charset=utf-8";
                 using var stream = typeof(PreviewServer).Assembly.GetManifestResourceStream(
-                    "FocusRgb.Plugin.WebPreview.Web." + asset.Item1)!;
+                    "FocusRgb.Plugin.Playground.Web." + asset.Item1)!;
                 await stream.CopyToAsync(response.Body, context.RequestAborted);
             });
             await _app.StartAsync(token);

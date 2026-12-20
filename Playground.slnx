@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/FocusRgb.Plugin.Playground.csproj" />
+  <Project Path="tests/FocusRgb.Plugin.Playground.Tests.csproj" />
+</Solution>

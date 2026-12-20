@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 using Xunit;
 using static Microsoft.Playwright.Assertions;
 
-namespace FocusRgb.Plugin.WebPreview.Tests
+namespace FocusRgb.Plugin.Playground.Tests
 {
     public sealed class DriverTests : IDisposable
     {
@@ -23,6 +23,20 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             var path = Path.Combine(AppContext.BaseDirectory, "focusrgb-plugin.json");
             var manifest = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(path));
             Assert.Equal("output", Assert.Single(manifest.GetProperty("roles").EnumerateArray()).GetString());
+        }
+
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("{}", false)]
+        [InlineData("""{"autoOpenBrowser":false}""", false)]
+        [InlineData("""{"autoOpenBrowser":true}""", true)]
+        public void ShouldOpenBrowser_RequiresOptIn_WhenReadingSettings(string? settings, bool expected)
+        {
+            if (settings != null)
+            {
+                File.WriteAllText(Path.Combine(_directory, "settings.json"), settings);
+            }
+            Assert.Equal(expected, Settings.ShouldOpenBrowser(_directory));
         }
 
         private async Task<JsonElement> ReadAsync()
@@ -42,10 +56,9 @@ namespace FocusRgb.Plugin.WebPreview.Tests
 
         private async Task StartAsync()
         {
-            Settings.Save(Path.Combine(_directory, "settings.json"), new { autoOpenBrowser = false });
             _process.StartInfo = new ProcessStartInfo("dotnet")
             {
-                ArgumentList = { typeof(WebPreviewDriver).Assembly.Location },
+                ArgumentList = { typeof(PlaygroundDriver).Assembly.Location },
                 UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
                 Environment =
                 {
@@ -55,7 +68,7 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             };
             _process.Start();
             var response = await CallAsync("initialize", new { contractVersion = "1.6", host = new { name = "Test", version = "1.0.0" } });
-            Assert.Equal("web-preview", response.GetProperty("result").GetProperty("pluginId").GetString());
+            Assert.Equal("playground", response.GetProperty("result").GetProperty("pluginId").GetString());
             var defaults = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(_directory, "defaults.json")));
             _client.BaseAddress = new Uri(defaults.GetProperty("previewUrl").GetString()!);
             Assert.Equal("127.0.0.1", _client.BaseAddress.Host);
@@ -76,7 +89,7 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             Assert.Equal("driver/statusChanged", (await ReadAsync()).GetProperty("method").GetString());
             var device = (await DevicesAsync())[0];
             Assert.Equal(_item.Key, device.GetProperty("deviceId").GetString());
-            Assert.Equal("virtual:web-preview-" + _item.Key, device.GetProperty("physicalId").GetString());
+            Assert.Equal("virtual:playground-" + _item.Key, device.GetProperty("physicalId").GetString());
             var moved = _item with { X = 100, Width = 480 };
             Assert.True((await EditAsync(1, moved)).IsSuccessStatusCode);
             Assert.Equal(device.GetRawText(), (await DevicesAsync())[0].GetRawText());
@@ -132,6 +145,8 @@ namespace FocusRgb.Plugin.WebPreview.Tests
             foreach (var page in pages)
             {
                 await page.GotoAsync(_client.BaseAddress!.AbsoluteUri);
+                await Expect(page).ToHaveTitleAsync("Playground | FocusRGB");
+                await Expect(page.Locator("h1")).ToHaveTextAsync("Playground");
                 await Expect(page.Locator("#connection")).ToHaveTextAsync("Connected");
             }
 

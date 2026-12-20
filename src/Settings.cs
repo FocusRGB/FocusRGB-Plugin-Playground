@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace FocusRgb.Plugin.WebPreview
+namespace FocusRgb.Plugin.Playground
 {
     internal static class Settings
     {
@@ -11,30 +11,35 @@ namespace FocusRgb.Plugin.WebPreview
             File.Move(path + ".tmp", path, overwrite: true);
         }
 
+        internal static bool ShouldOpenBrowser(string directory)
+        {
+            var file = new FileInfo(Path.Combine(directory, "settings.json"));
+            if (!file.Exists)
+            {
+                return false;
+            }
+            if (file.Length > 1024 * 1024)
+            {
+                throw new JsonException();
+            }
+            using var json = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
+            return json.RootElement.TryGetProperty("autoOpenBrowser", out var open) && open.GetBoolean();
+        }
+
         public static void Start(string directory, string url)
         {
             Save(Path.Combine(directory, "defaults.json"), new { previewUrl = url });
             try
             {
-                var file = new FileInfo(Path.Combine(directory, "settings.json"));
-                if (file.Exists)
+                if (ShouldOpenBrowser(directory))
                 {
-                    if (file.Length > 1024 * 1024)
-                    {
-                        throw new JsonException();
-                    }
-                    using var json = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
-                    if (json.RootElement.TryGetProperty("autoOpenBrowser", out var open) && !open.GetBoolean())
-                    {
-                        return;
-                    }
+                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
                 }
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                 or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
-                Console.Error.WriteLine("Could not open Web Preview automatically. Copy the URL from plugin settings.");
+                Console.Error.WriteLine("Could not open Playground automatically. Copy the URL from plugin settings.");
             }
         }
     }

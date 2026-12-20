@@ -59,7 +59,7 @@ async function save(items, revision) {
       ? "Another tab changed the layout. Try again."
       : "Could not save. Check names, the 64 component and 4,096 LED limits, and disk access.";
   } catch {
-    notice.textContent = "Could not reach Web Preview. Changes were not confirmed.";
+    notice.textContent = "Could not reach Playground. Changes were not confirmed.";
   }
   notice.hidden = false;
   render();

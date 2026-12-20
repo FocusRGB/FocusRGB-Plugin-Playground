@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using FocusRgb.Contracts;
 
-namespace FocusRgb.Plugin.WebPreview
+namespace FocusRgb.Plugin.Playground
 {
     internal sealed record Component(Guid Id, string Type, string Name, int Count, string Shape,
         int X, int Y, int Width, int Height)
@@ -45,7 +45,7 @@ namespace FocusRgb.Plugin.WebPreview
                 }
                 devices.Add(new DriverDevice
                 {
-                    DeviceId = item.Key, PhysicalId = "virtual:web-preview-" + item.Key,
+                    DeviceId = item.Key, PhysicalId = "virtual:playground-" + item.Key,
                     DisplayName = item.Name, Online = true,
                     Zones = [new DriverZone
                     {

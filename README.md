@@ -1,27 +1,26 @@
 # FocusRGB Playground
 
-See live native RGB output on a monitor without connecting physical lights. Monitor colors are an approximation of real LEDs. Brightness, diffusion and color response will differ.
+Playground mirrors live FocusRGB devices and their accepted RGB frames in a browser. It has read-only access through protocol 1.7 (`preview.devices`). Monitor colors approximate the LEDs and can differ in brightness, diffusion and color response.
 
 ## Start a preview
 
-1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture. Use a FocusRGB build with protocol 1.6, [loopback resources and read-only settings](https://github.com/FocusRGB/FocusRGB/issues/256) and [native frames for output plugins](https://github.com/FocusRGB/FocusRGB/issues/259).
+1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture and use a FocusRGB build supporting protocol 1.7.
 2. In FocusRGB, open **Plugins**, install **FocusRGB-Plugin-Playground.zip** and start Playground. Copy **Preview URL** from plugin settings and open it in your browser.
-3. Choose **Add component**. Pick a keyboard, mouse, LED strip, fan ring or light bar. Set a name, LED count and shape, then save.
-4. Drag the title to move the component or its lower right corner to resize it. **Edit** also lets you remove it. Each saved component appears as a virtual device in **Devices**.
-5. Place the virtual devices on the FocusRGB **Layout Canvas** and set up native output for your profiles. Switch focus to compare the live colors. Changing a shape or LED count can require a new placement. Moving or resizing in the browser has no effect on FocusRGB coordinates.
+3. Check the driver badges. Disabled and unavailable drivers have no cards. Offline devices appear dimmed. Each card shows zones in inventory order, using LED coordinates when available and a line in wire order otherwise.
+4. Drag a card by its title or resize it from the lower right corner. Tabs share saved changes. Moving a card only changes the browser layout. Configure lighting and device placement in FocusRGB.
 
-Keep the link private. Anyone with the link on this computer can view and edit the layout. It changes each session. To open the page automatically, turn on **Open preview on startup** and restart Playground.
+Keep the link private. Anyone with the link on this computer can view the preview and edit the board. The link changes each session. To open the page automatically, turn on **Open preview on startup** and restart Playground.
 
 ## Limits and storage
 
-- Up to 64 components and 4,096 LEDs total. Each device has one RGB24 zone. The host controls the single writer for each virtual device. Tabs share the same layout and only display output.
-- The page samples the latest colors at up to 30 FPS. LEDs go dark on release or after about two seconds without a frame. **Disconnected** indicates a lost stream. After restarting the plugin, use the new link.
+- New cards are arranged automatically. Moving or resizing saves their geometry by qualified device ID in `layout.json` under `FOCUSRGB_PLUGIN_DATA_DIRECTORY`. Up to 256 placements (1 MiB) can be saved. All live devices still appear. Missing IDs retain their placements, but aliases can change after removal or restart. To reset placements, stop Playground and move the file aside. Legacy `components.json` files are ignored and left untouched.
+- The page samples colors at up to 30 FPS. Static colors persist until replaced or cleared. A release, inventory replacement or lost stream clears old pixels. After restarting the plugin, use the new link.
 - The server binds to 127.0.0.1 and serves embedded assets offline. The plugin declares network.listen.loopback, filesystem.write and process.start for the server, data files and browser launch.
-- In FOCUSRGB_PLUGIN_DATA_DIRECTORY, components.json stores stable IDs and layout, settings.json supplies autoOpenBrowser (default false), and defaults.json supplies the live previewUrl. If the component file is invalid, stop the plugin and move that file aside to start empty.
+- In the same data directory, `settings.json` supplies `autoOpenBrowser` (default false) and `defaults.json` supplies the live `previewUrl`.
 
 ## Build and test
 
-On Windows, you only need the .NET 10 SDK and Microsoft Edge. The xUnit suite uses Playwright for .NET to run the two-tab rendering test in the installed Edge browser. The plugin uses published FocusRgb.PluginSdk 1.6.0.
+On Windows, you only need the .NET 10 SDK and Microsoft Edge. The xUnit suite uses Playwright for .NET to run the two-tab rendering test in the installed Edge browser. The plugin uses published FocusRgb.PluginSdk 1.7.0.
 
 ```powershell
 dotnet restore Playground.slnx
@@ -32,4 +31,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1
 dotnet build-server shutdown
 ```
 
-CI uses Python only for the external spec-v1.6.0 conformance script, which runs against a populated fixture with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.
+CI uses Python only for the external spec-v1.7.0 conformance script, which runs against the preview plugin with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.

@@ -1,7 +1,0 @@
-[
-  {
-    "id": "fdabe224-12bf-40ee-b171-4387ec09735a",
-    "name": "Test strip", "type": "strip", "shape": "horizontal", "count": 2,
-    "x": 20, "y": 20, "width": 300, "height": 100
-  }
-]

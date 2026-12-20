@@ -7,7 +7,7 @@
 }
 * { box-sizing: border-box }
 body { margin: 0; display: flex; flex-direction: column; height: 100dvh }
-header, footer, .handle { display: flex; align-items: center; gap: 12px }
+header, .handle { display: flex; align-items: center; gap: 12px }
 header {
   background: #181b23;
   padding: 16px 3%;
@@ -17,22 +17,14 @@ header {
 strong { font-size: 21px; letter-spacing: -.6px }
 strong span, .online { color: var(--mint) }
 h1 { font-size: 16px; font-weight: 500; border-left: 1px solid #464a59; padding-left: 14px; margin: 0 }
-output, #remove, #notice { color: #ffa6a1 }
+output, #notice { color: #ffa6a1 }
 output { margin-right: auto }
 output::before { content: ""; display: inline-block; background: currentColor; width: 7px; height: 7px; border-radius: 50%; margin: 0 7px }
-p, #usage { color: #a7afc3; line-height: 1.6 }
-button, input, select {
-  font: inherit;
-  background: #272d3b;
-  color: inherit;
-  border: 1px solid #414958;
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-button { font-weight: 600; cursor: pointer }
-button:hover { filter: brightness(1.15) }
-button:disabled { opacity: .5; cursor: default }
-#add, footer button:last-child { background: var(--mint); color: #112522; border-color: transparent }
+p { color: #a7afc3; line-height: 1.6 }
+#drivers { display: flex; flex-wrap: wrap; gap: 8px; max-height: 25vh; overflow: auto }
+#drivers span { border: 1px solid #414958; border-radius: 8px; padding: 4px 10px; color: #ffce91 }
+#drivers .running { color: var(--mint) }
+.offline { opacity: .55 }
 main {
   position: relative;
   overflow: auto;
@@ -58,10 +50,11 @@ article {
 article:hover, article:focus-within { z-index: 1; border-color: #708193 }
 .handle { height: 36px; cursor: move; user-select: none; touch-action: none }
 .handle span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.handle button { padding: 2px 6px; font-size: 12px }
-canvas { display: block; width: 100%; height: calc(100% - 36px); border-radius: 6px; background: #090a0f }
-.mouse canvas, .fan canvas { border-radius: 50% }
-.bar canvas { border-radius: 30px }
+.zones { display: grid; grid-auto-rows: minmax(36px, 1fr); height: calc(100% - 36px); gap: 4px; overflow: auto }
+.zones section { display: grid; grid-template-rows: 16px minmax(0, 1fr); min-width: 0 }
+.zones section:only-child { grid-template-rows: minmax(0, 1fr) }
+small { color: #a7afc3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+canvas { display: block; width: 100%; height: 100%; border-radius: 6px; background: #090a0f }
 .grip {
   position: absolute;
   right: 0;
@@ -72,10 +65,4 @@ canvas { display: block; width: 100%; height: calc(100% - 36px); border-radius: 
   touch-action: none;
   background: linear-gradient(135deg, transparent 58%, #8793a7 60% 65%, transparent 67%);
 }
-dialog { background: #1c202b; border: 1px solid #404859; border-radius: 16px; padding: 24px; width: min(94vw, 390px) }
-dialog::backdrop { background: #06070bbf }
-dialog h2 { margin-top: 0 }
-label { display: grid; gap: 6px; margin-top: 14px }
-footer { justify-content: flex-end }
-#remove { margin-right: auto }
 #notice { position: fixed; bottom: 16px; left: 16px; background: #302129; padding: 14px; border-radius: 8px }

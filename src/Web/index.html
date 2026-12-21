@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground | FocusRGB</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Focus<span>RGB</span></strong>
+    <h1>Playground</h1>
+    <output id="connection">Connecting</output>
+    <div id="drivers"></div>
+  </header>
+  <main>
+    <section id="empty" hidden>
+      <div aria-hidden="true"></div>
+      <h2>No devices to preview</h2>
+      <p>Devices appear here when FocusRGB receives them from a driver.</p>
+    </section>
+    <div id="board"></div>
+  </main>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>

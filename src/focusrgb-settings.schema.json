@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "description": "Restart Playground after changing browser preferences.",
+  "fields": [
+    {
+      "id": "autoOpenBrowser",
+      "displayName": "Open preview on startup",
+      "description": "Open the local preview in your default browser.",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "previewUrl",
+      "displayName": "Preview URL",
+      "description": "Copy this private link to open the current session.",
+      "type": "string",
+      "readOnly": true,
+      "default": ""
+    }
+  ]
+}

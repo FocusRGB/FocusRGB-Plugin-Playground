@@ -158,7 +158,7 @@ namespace FocusRgb.Plugin.Playground.Tests
             _client.PutAsJsonAsync("layout", new Layout(revision, items), _token);
 
         [Fact]
-        public async Task Edit_PersistsOnlyGeometry_WhenLegacyFileExists()
+        public async Task Edit_PreservesLegacyComponents_WhenSavingLayout()
         {
             var legacy = Path.Combine(_directory, "components.json");
             File.WriteAllText(legacy, "ignored");
@@ -167,6 +167,38 @@ namespace FocusRgb.Plugin.Playground.Tests
             Assert.Equal(HttpStatusCode.NoContent, (await EditAsync(0, _item)).StatusCode);
             Assert.Equal(_item, Assert.Single(new LayoutStore(_directory).Current.Items));
             Assert.Equal("ignored", File.ReadAllText(legacy));
+        }
+
+        [Fact]
+        public async Task Edit_DefaultsToDots_WhenModeIsOmittedFromFileOrRequest()
+        {
+            var legacy = new { _item.DeviceId, _item.X, _item.Y, _item.Width, _item.Height };
+            File.WriteAllText(Path.Combine(_directory, "layout.json"), JsonSerializer.Serialize(new[] { legacy }, JsonSerializerOptions.Web));
+            Placement Saved() => Assert.Single(new LayoutStore(_directory).Current.Items);
+            Assert.Equal(_item, Saved());
+            await StartAsync();
+            var glow = _item with { Mode = "glow" };
+            Assert.Equal(HttpStatusCode.NoContent, (await EditAsync(0, glow)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await EditAsync(0, _item)).StatusCode);
+            Assert.Equal(glow, Saved());
+            var response = await _client.PutAsJsonAsync("layout", new { revision = 1, items = new[] { legacy } }, _token);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(_item, Saved());
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("Glow")]
+        [InlineData("unknown")]
+        public async Task Edit_RejectsFileAndRequest_WhenModeIsInvalid(string? mode)
+        {
+            await StartAsync();
+            var invalid = _item with { Mode = mode! };
+            Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(0, invalid)).StatusCode);
+            var path = Path.Combine(_directory, "layout.json");
+            Assert.False(File.Exists(path));
+            File.WriteAllText(path, JsonSerializer.Serialize(new[] { invalid }, JsonSerializerOptions.Web));
+            Assert.Throws<JsonException>(() => new LayoutStore(_directory));
         }
 
         [Fact]
@@ -242,6 +274,26 @@ namespace FocusRgb.Plugin.Playground.Tests
                         !lit(10, 10) && !lit(c.width - 10, c.height - 10);
                 }
                 """));
+            var toggle = editor.Locator(".handle button").First;
+            await Expect(toggle).ToHaveTextAsync("Dots");
+            await NotifyAsync("preview/frame", Frame(Keys, Strip()));
+            const string hasWash = """
+                () => {
+                    const c = document.querySelector("canvas");
+                    const pixel = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data;
+                    return pixel[0] > 0 && pixel[1] > 0;
+                }
+                """;
+            await editor.WaitForFunctionAsync("() => views[0].rgb");
+            Assert.False(await editor.EvaluateAsync<bool>(hasWash));
+            await toggle.PressAsync("Enter");
+            foreach (var page in pages)
+            {
+                await page.WaitForFunctionAsync(hasWash);
+                await Expect(page.Locator(".handle button")).ToHaveTextAsync(new[] { "Glow", "Dots", "Dots" });
+            }
+            await editor.WaitForFunctionAsync("() => layout.revision === 1");
+            await Expect(toggle).ToBeFocusedAsync();
             foreach (var (handle, property) in new[] { (".handle", "left"), (".grip", "width") })
             {
                 var revision = await editor.EvaluateAsync<int>("layout.revision");
@@ -259,6 +311,14 @@ namespace FocusRgb.Plugin.Playground.Tests
                     await Expect(page.Locator("article").First).ToHaveCSSAsync(property, $"{before + 40}px");
                 }
             }
+
+            var saved = Assert.Single(new LayoutStore(_directory).Current.Items);
+            Assert.Equal("glow", saved.Mode);
+            await pages[1].ReloadAsync();
+            await pages[1].WaitForFunctionAsync(hasWash);
+            await toggle.PressAsync("Space");
+            await editor.WaitForFunctionAsync("() => layout.revision === 4");
+            await Expect(toggle).ToBeFocusedAsync();
 
             Task CheckPixelsAsync(int[][] colors, int timeout) => Task.WhenAll(pages.Select(page =>
                 page.WaitForFunctionAsync("""
@@ -294,6 +354,57 @@ namespace FocusRgb.Plugin.Playground.Tests
             await Expect(editor.Locator("article").First).ToHaveCSSAsync("width", "360px");
             await NotifyAsync("preview/frame", Frame(Keys, Strip()));
             await CheckPixelsAsync(colors, 4000);
+
+            Task SendWideAsync(string rgb) => NotifyAsync("preview/frame", new DriverFrameDevice
+            {
+                DeviceId = "demo/wide", Zones = [new() { ZoneId = "wide", Rgb = rgb }]
+            });
+            await SendWideAsync("/wAAAP8A");
+            await editor.WaitForFunctionAsync("() => views[2].rgb");
+            var button = wide.Locator("button");
+            await button.HoverAsync();
+            await editor.Mouse.DownAsync();
+            Assert.True(await button.EvaluateAsync<bool>("b => !b.parentElement.onpointermove"));
+            await editor.Mouse.UpAsync();
+            await editor.WaitForFunctionAsync("() => layout.revision === 5");
+            var placement = new LayoutStore(_directory).Current.Items.Single(i => i.DeviceId == "demo/wide");
+            Assert.Equal((320, 153, "glow"), (placement.Width, placement.Height, placement.Mode));
+            const string wideLit = """
+                () => {
+                    const c = document.querySelectorAll("canvas")[2];
+                    const ctx = c.getContext("2d");
+                    const pixel = (x, y) => ctx.getImageData(x, y, 1, 1).data;
+                    return pixel(30, 20)[0] > pixel(30, 20)[1] && pixel(c.width - 30, c.height - 20)[1] > 0;
+                }
+                """;
+            await pages[1].WaitForFunctionAsync(wideLit);
+            var narrow = new Placement("demo/spare", 700, 16, 110, 84, "glow");
+            Assert.Equal(HttpStatusCode.NoContent, (await EditAsync(5, saved with { Mode = "dots" }, placement, narrow)).StatusCode);
+            var offline = editor.Locator(".offline");
+            await Expect(offline.Locator("button")).ToHaveTextAsync("Glow");
+            Assert.True(await offline.EvaluateAsync<bool>("""
+                card => {
+                    const handle = card.querySelector(".handle");
+                    const button = handle.querySelector("button");
+                    const c = card.querySelector("canvas");
+                    return handle.scrollWidth <= handle.clientWidth && button.scrollWidth <= button.clientWidth &&
+                        !c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(Boolean);
+                }
+                """));
+            await NotifyAsync("preview/frame", new DriverFrameDevice { DeviceId = "demo/wide", Zones = [] });
+            const string wideClear = """
+                () => {
+                    const c = document.querySelectorAll("canvas")[2];
+                    return !c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(Boolean);
+                }
+                """;
+            await editor.WaitForFunctionAsync(wideClear);
+            await SendWideAsync("/wAAAP8A");
+            await editor.WaitForFunctionAsync(wideLit);
+            await SendWideAsync("AAAAAAAA");
+            await editor.WaitForFunctionAsync(wideClear);
+            await SendWideAsync("/wAAAP8A");
+            await editor.WaitForFunctionAsync(wideLit);
             _process.StandardInput.Close();
             await _process.WaitForExitAsync(_token).WaitAsync(TimeSpan.FromSeconds(5), _token);
             Assert.Equal(0, _process.ExitCode);
@@ -301,7 +412,11 @@ namespace FocusRgb.Plugin.Playground.Tests
             foreach (var page in pages)
             {
                 await Expect(page.Locator("#connection")).ToHaveTextAsync("Disconnected");
+                await page.WaitForFunctionAsync(wideClear);
             }
+            await button.ClickAsync();
+            await Expect(button).ToHaveTextAsync("Glow");
+            await Expect(editor.Locator("#notice")).ToBeHiddenAsync();
         }
 
         [Fact]

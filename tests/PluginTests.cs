@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FocusRgb.Plugin.Playground.Tests
 {
-    public sealed class DriverTests : IDisposable
+    public sealed class PluginTests : IDisposable
     {
         private readonly string _directory = Directory.CreateTempSubdirectory("preview-").FullName;
         private readonly Placement _item = new("demo/desk", 4, 8, 320, 100);
@@ -60,7 +60,7 @@ namespace FocusRgb.Plugin.Playground.Tests
         {
             _process.StartInfo = new ProcessStartInfo("dotnet")
             {
-                ArgumentList = { typeof(PlaygroundDriver).Assembly.Location },
+                ArgumentList = { typeof(PlaygroundPlugin).Assembly.Location },
                 UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
                 Environment =
                 {

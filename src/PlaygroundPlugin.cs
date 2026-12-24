@@ -33,7 +33,7 @@ namespace FocusRgb.Plugin.Playground
             }
             return new InitializeResult
             {
-                PluginId = "playground", PluginVersion = "0.1.0", ContractVersion = "1.7",
+                PluginId = "playground", PluginVersion = "0.1.0", ContractVersion = "1.8",
                 Capabilities = [new() { Id = PreviewCapabilities.Devices, Support = "supported" }]
             };
         }

@@ -32,13 +32,22 @@ function position(node, item) {
   });
 }
 
+const clamp = (n, min, max) => Math.round(Math.max(min, Math.min(max, n)));
+
+function replacePlacement(items, item) {
+  const next = {
+    ...item, x: clamp(item.x, 0, 8192), y: clamp(item.y, 0, 8192),
+    width: clamp(item.width, 110, 4096), height: clamp(item.height, 84, 4096)
+  };
+  return [...items.filter(c => c.deviceId !== item.deviceId), next];
+}
+
 function drag(handle, node, item, resize) {
   handle.onpointerdown = e => {
     if (e.button !== 0 || !connection.classList.contains("online")) return;
     const { items, revision } = layout;
     handle.setPointerCapture(e.pointerId);
-    const next = { ...item, x: Math.min(item.x, 8192), y: Math.min(item.y, 8192) };
-    const clamp = (n, min, max) => Math.round(Math.max(min, Math.min(max, n)));
+    const next = { ...item };
     handle.onpointermove = move => {
       const dx = move.clientX - e.clientX;
       const dy = move.clientY - e.clientY;
@@ -53,7 +62,7 @@ function drag(handle, node, item, resize) {
     };
     handle.onpointerup = () => {
       handle.onpointermove = null;
-      save([...items.filter(c => c.deviceId !== item.deviceId), next], revision);
+      save(replacePlacement(items, next), revision);
     };
     handle.onpointercancel = () => {
       handle.onpointermove = null;
@@ -74,12 +83,13 @@ function bounds(zone) {
   return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, dx: maxX - minX, dy: maxY - minY };
 }
 
-function render() {
+function render(items = layout.items) {
+  const focused = document.activeElement.dataset.deviceId;
   board.replaceChildren();
   views.length = 0;
   const badges = $("#drivers");
   badges.replaceChildren();
-  const saved = new Map(layout.items.map(item => [item.deviceId, item]));
+  const saved = new Map(items.map(item => [item.deviceId, item]));
   const occupied = [];
   for (const driver of drivers) {
     for (const device of driver.devices) {
@@ -118,14 +128,29 @@ function render() {
       const item = saved.get(device.deviceId) ?? arrange(device.deviceId, boxes.length === 1 ? boxes[0] : null);
       const node = document.createElement("article");
       node.classList.toggle("offline", !device.online);
-      node.innerHTML = '<div class="handle"><span></span></div><div class="zones"></div><div class="grip"></div>';
+      node.innerHTML = '<div class="handle"><span></span><button></button></div><div class="zones"></div><div class="grip"></div>';
       const title = node.querySelector("span");
       title.textContent = device.displayName + (device.online ? "" : " (offline)");
       title.title = driver.displayName + " / " + title.textContent;
+      const glow = item.mode === "glow";
+      const toggle = node.querySelector("button");
+      toggle.dataset.deviceId = device.deviceId;
+      toggle.textContent = glow ? "Glow" : "Dots";
+      toggle.title = glow ? "Switch to dots" : "Switch to glow";
+      toggle.setAttribute("aria-label", "Glow (on) or Dots (off) for " + device.displayName);
+      toggle.ariaPressed = String(glow);
+      toggle.onpointerdown = e => e.stopPropagation();
+      toggle.onclick = () => {
+        if (!connection.classList.contains("online")) return;
+        const next = replacePlacement(layout.items, { ...item, mode: glow ? "dots" : "glow" });
+        render(next);
+        save(next, layout.revision);
+      };
       position(node, item);
       drag(node.querySelector(".handle"), node, item, false);
       drag(node.querySelector(".grip"), node, item, true);
       board.append(node);
+      if (focused === device.deviceId) toggle.focus({ preventScroll: true });
       for (const [index, zone] of device.zones.entries()) {
         const section = document.createElement("section");
         if (device.zones.length > 1) {
@@ -136,7 +161,7 @@ function render() {
         const canvas = document.createElement("canvas");
         section.append(canvas);
         node.querySelector(".zones").append(section);
-        views.push({ canvas, zone, box: boxes[index], deviceId: device.deviceId });
+        views.push({ canvas, zone, glow, box: boxes[index], deviceId: device.deviceId });
       }
     }
   }
@@ -151,7 +176,7 @@ function render() {
 
 function paint() {
   for (const view of views) {
-    const { canvas, zone, box, deviceId } = view;
+    const { canvas, zone, glow, box, deviceId } = view;
     const rgb = frames[deviceId]?.[zone.zoneId] ?? null;
     if (rgb === view.rgb) continue;
     view.rgb = rgb;
@@ -160,7 +185,7 @@ function paint() {
     const { width: w, height: h } = canvas;
     const count = zone.ledCount;
     ctx.clearRect(0, 0, w, h);
-    if (!count || !w || !h) continue;
+    if (!count || !w || !h || (glow && !bytes)) continue;
     let spacing = w / count, scale = 0;
     if (box && (box.dx || box.dy)) {
       const { dx, dy } = box;
@@ -171,14 +196,25 @@ function paint() {
     if (box && (box.dx || box.dy)) {
       scale = Math.min(box.dx ? (w - 2 * r) / box.dx : Infinity, box.dy ? (h - 2 * r) / box.dy : Infinity);
     }
+    const radius = Math.max(16, Math.min(Math.max(w, h) * .65, spacing * 1.3));
     for (let i = 0; i < count; i++) {
       const led = zone.leds?.[i];
       const x = led ? w / 2 + (led.x - box.cx) * scale : (i + .5) * w / count;
       const y = led ? h / 2 + (led.y - box.cy) * scale : h / 2;
       const j = i * 3;
-      ctx.fillStyle = bytes
+      if (glow && bytes.startsWith("\0\0\0", j)) continue;
+      const color = bytes
         ? "rgb(" + bytes.charCodeAt(j) + "," + bytes.charCodeAt(j + 1) + "," + bytes.charCodeAt(j + 2) + ")"
         : "#262b37";
+      if (glow) {
+        const wash = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        wash.addColorStop(0, color);
+        wash.addColorStop(1, "transparent");
+        ctx.fillStyle = wash;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        continue;
+      }
+      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();

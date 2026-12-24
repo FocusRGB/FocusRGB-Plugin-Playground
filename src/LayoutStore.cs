@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace FocusRgb.Plugin.Playground
 {
     internal sealed record Placement(string DeviceId, [property: JsonRequired] int X,
-        [property: JsonRequired] int Y, int Width, int Height);
+        [property: JsonRequired] int Y, int Width, int Height, string Mode = "dots");
     internal sealed record Layout([property: JsonRequired] int Revision, Placement[] Items);
 
     internal sealed class LayoutStore
@@ -58,7 +58,8 @@ namespace FocusRgb.Plugin.Playground
             {
                 if (item?.DeviceId is null || item.DeviceId.Split('/') is not [{ Length: > 0 }, { Length: > 0 }]
                     || !ids.Add(item.DeviceId) || item.X is < 0 or > 8192 || item.Y is < 0 or > 8192
-                    || item.Width is < 110 or > 4096 || item.Height is < 84 or > 4096)
+                    || item.Width is < 110 or > 4096 || item.Height is < 84 or > 4096
+                    || item.Mode is not ("dots" or "glow"))
                 {
                     throw new JsonException();
                 }

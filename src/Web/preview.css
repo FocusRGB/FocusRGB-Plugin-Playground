@@ -48,8 +48,19 @@ article {
   padding: 0 9px 10px;
 }
 article:hover, article:focus-within { z-index: 1; border-color: #708193 }
-.handle { height: 36px; cursor: move; user-select: none; touch-action: none }
+.handle { height: 36px; gap: 4px; cursor: move; user-select: none; touch-action: none }
 .handle span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.handle button {
+  width: 44px;
+  padding: 4px 0;
+  border: 1px solid #708193;
+  border-radius: 6px;
+  background: #292d39;
+  color: inherit;
+  cursor: pointer;
+}
+.handle button[aria-pressed="true"] { background: var(--mint); color: #101218 }
+.handle button:focus-visible { outline: 2px solid white; outline-offset: 2px }
 .zones { display: grid; grid-auto-rows: minmax(36px, 1fr); height: calc(100% - 36px); gap: 4px; overflow: auto }
 .zones section { display: grid; grid-template-rows: 16px minmax(0, 1fr); min-width: 0 }
 .zones section:only-child { grid-template-rows: minmax(0, 1fr) }

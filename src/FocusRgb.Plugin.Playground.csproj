@@ -3,7 +3,7 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.7.0]" />
+    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.8.0]" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Web/*" />
     <InternalsVisibleTo Include="FocusRgb.Plugin.Playground.Tests" />

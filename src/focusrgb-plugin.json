@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "playground",
+  "displayName": "Playground",
   "version": "0.1.0",
-  "contractVersion": "1.7",
+  "contractVersion": "1.8",
   "entryPoint": "FocusRgb.Plugin.Playground.dll",
   "operatingSystems": ["windows"],
   "architectures": ["x64", "arm64"],

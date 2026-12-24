@@ -1,15 +1,15 @@
 # FocusRGB Playground
 
-Playground mirrors live FocusRGB devices and their accepted RGB frames in a browser. It has read-only access through protocol 1.7 (`preview.devices`). Monitor colors approximate the LEDs and can differ in brightness, diffusion and color response.
+Playground mirrors live FocusRGB devices and their accepted RGB frames in a browser. It has read-only access through protocol 1.8 (`preview.devices`). Monitor colors approximate the LEDs and can differ in brightness, diffusion and color response.
 
 ## Start a preview
 
-1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture and use a FocusRGB build supporting protocol 1.7.
-2. In FocusRGB, open **Plugins**, install **FocusRGB-Plugin-Playground.zip** and start Playground. Copy **Preview URL** from plugin settings and open it in your browser.
+1. On Windows x64 or arm64, install the ASP.NET Core Runtime 10 for your architecture and use a FocusRGB build supporting protocol 1.8.
+2. In FocusRGB, open **Plugins**, install **FocusRGB-Plugin-Playground.zip** and start Playground. Select **Configure**, then **Open** next to **Live preview** to launch your default browser.
 3. Check the driver badges. Disabled and unavailable drivers have no cards. Offline devices appear dimmed. Each card shows zones in inventory order, using LED coordinates when available and a line in wire order otherwise.
 4. Drag a card by its title or resize it from the lower right corner. Tabs share saved changes. Moving a card only changes the browser layout. Configure lighting and device placement in FocusRGB.
 
-Keep the link private. Anyone with the link on this computer can view the preview and edit the board. The link changes each session. To open the page automatically, turn on **Open preview on startup** and restart Playground.
+Keep the link private. Anyone with the link on this computer can view the preview and edit the board. The link changes each session. To open the page automatically, turn on **Open preview on startup** under **Startup** and restart Playground.
 
 ## Limits and storage
 
@@ -20,7 +20,7 @@ Keep the link private. Anyone with the link on this computer can view the previe
 
 ## Build and test
 
-On Windows, you only need the .NET 10 SDK and Microsoft Edge. The xUnit suite uses Playwright for .NET to run the two-tab rendering test in the installed Edge browser. The plugin uses published FocusRgb.PluginSdk 1.7.0.
+On Windows, you only need the .NET 10 SDK and Microsoft Edge. The xUnit suite uses Playwright for .NET to run the two-tab rendering test in the installed Edge browser. The plugin uses published FocusRgb.PluginSdk 1.8.0.
 
 ```powershell
 dotnet restore Playground.slnx
@@ -31,4 +31,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1
 dotnet build-server shutdown
 ```
 
-CI uses Python only for the external spec-v1.7.0 conformance script, which runs against the preview plugin with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.
+CI uses Python only for the external spec-v1.8.0 conformance script, which runs against the preview plugin with automatic opening disabled. The package script verifies the ZIP and writes SHA256SUMS in build/artifacts.

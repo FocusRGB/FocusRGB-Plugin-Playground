@@ -23,8 +23,45 @@ namespace FocusRgb.Plugin.Playground.Tests
         {
             var path = Path.Combine(AppContext.BaseDirectory, "focusrgb-plugin.json");
             var manifest = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(path));
-            Assert.Equal("1.7", manifest.GetProperty("contractVersion").GetString());
+            Assert.Equal("Playground", manifest.GetProperty("displayName").GetString());
+            Assert.Equal("1.8", manifest.GetProperty("contractVersion").GetString());
             Assert.Equal("output", Assert.Single(manifest.GetProperty("roles").EnumerateArray()).GetString());
+        }
+
+        [Fact]
+        public void SettingsSchema_GroupsLivePreviewAndStartup_WhenBuilt()
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "focusrgb-settings.schema.json");
+            var schema = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(path));
+            Assert.Equal(1, schema.GetProperty("schemaVersion").GetInt32());
+
+            var fields = schema.GetProperty("fields");
+            Assert.Equal(2, fields.GetArrayLength());
+            Assert.Equal("autoOpenBrowser", fields[0].GetProperty("id").GetString());
+            Assert.Equal("boolean", fields[0].GetProperty("type").GetString());
+            Assert.False(fields[0].GetProperty("default").GetBoolean());
+            Assert.Equal("previewUrl", fields[1].GetProperty("id").GetString());
+            Assert.Equal("Live preview", fields[1].GetProperty("displayName").GetString());
+            Assert.Equal("string", fields[1].GetProperty("type").GetString());
+            Assert.Equal("", fields[1].GetProperty("default").GetString());
+            Assert.True(fields[1].GetProperty("readOnly").GetBoolean());
+            Assert.Equal("loopback-url", fields[1].GetProperty("format").GetString());
+
+            var layout = schema.GetProperty("layout");
+            Assert.Equal(2, layout.GetArrayLength());
+            Assert.All(layout.EnumerateArray(), section => Assert.Equal("section", section.GetProperty("type").GetString()));
+            Assert.Equal("Preview", layout[0].GetProperty("title").GetString());
+            var preview = layout[0].GetProperty("items");
+            Assert.Equal(2, preview.GetArrayLength());
+            Assert.Equal("info", preview[0].GetProperty("type").GetString());
+            Assert.Equal("The preview is private to this computer and changes each session.", preview[0].GetProperty("text").GetString());
+            Assert.Equal("field", preview[1].GetProperty("type").GetString());
+            Assert.Equal("previewUrl", preview[1].GetProperty("id").GetString());
+
+            Assert.Equal("Startup", layout[1].GetProperty("title").GetString());
+            var startup = Assert.Single(layout[1].GetProperty("items").EnumerateArray());
+            Assert.Equal("field", startup.GetProperty("type").GetString());
+            Assert.Equal("autoOpenBrowser", startup.GetProperty("id").GetString());
         }
 
         [Theory]
@@ -69,10 +106,10 @@ namespace FocusRgb.Plugin.Playground.Tests
                 }
             };
             _process.Start();
-            var response = await CallAsync("initialize", new { contractVersion = "1.7", host = new { name = "Test", version = "1.0.0" } });
+            var response = await CallAsync("initialize", new { contractVersion = "1.8", host = new { name = "Test", version = "1.0.0" } });
             Assert.Equal("playground", response.GetProperty("result").GetProperty("pluginId").GetString());
             var result = response.GetProperty("result");
-            Assert.Equal("1.7", result.GetProperty("contractVersion").GetString());
+            Assert.Equal("1.8", result.GetProperty("contractVersion").GetString());
             var capability = Assert.Single(result.GetProperty("capabilities").EnumerateArray());
             Assert.Equal("preview.devices", capability.GetProperty("id").GetString());
             Assert.Equal("supported", capability.GetProperty("support").GetString());

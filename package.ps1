@@ -30,7 +30,8 @@ try {
     }
     $plugin = Get-Content $manifest -Raw | ConvertFrom-Json
     $settings = Get-Content "$publish/focusrgb-settings.schema.json" -Raw | ConvertFrom-Json
-    if ($plugin.id -cne 'playground' -or $plugin.contractVersion -cne '1.7' -or $plugin.schemaVersion -ne 1 -or
+    if ($plugin.id -cne 'playground' -or $plugin.displayName -cne 'Playground' -or
+        $plugin.contractVersion -cne '1.8' -or $plugin.schemaVersion -ne 1 -or
         ($plugin.roles -join ',') -cne 'output' -or ($plugin.resources -join ',') -cne 'network.listen.loopback,filesystem.write,process.start' -or
         ($plugin.operatingSystems -join ',') -cne 'windows' -or ($plugin.architectures -join ',') -cne 'x64,arm64' -or
         $plugin.license -cne 'MIT' -or !$archive.GetEntry($plugin.entryPoint) -or

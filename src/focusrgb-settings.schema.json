@@ -11,11 +11,29 @@
     },
     {
       "id": "previewUrl",
-      "displayName": "Preview URL",
-      "description": "Copy this private link to open the current session.",
+      "displayName": "Live preview",
+      "description": "Select Open to view the preview in your default browser.",
       "type": "string",
       "readOnly": true,
+      "format": "loopback-url",
       "default": ""
+    }
+  ],
+  "layout": [
+    {
+      "type": "section",
+      "title": "Preview",
+      "items": [
+        { "type": "info", "text": "The preview is private to this computer and changes each session." },
+        { "type": "field", "id": "previewUrl" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Startup",
+      "items": [
+        { "type": "field", "id": "autoOpenBrowser" }
+      ]
     }
   ]
 }

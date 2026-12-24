@@ -3,16 +3,16 @@ using FocusRgb.PluginSdk;
 
 namespace FocusRgb.Plugin.Playground
 {
-    internal sealed class PlaygroundDriver(string directory) : IFocusRgbPlugin, IAsyncDisposable
+    internal sealed class PlaygroundPlugin(string directory) : IFocusRgbPlugin, IAsyncDisposable
     {
         private readonly PreviewStore _store = new();
         private PreviewServer? _server;
 
         public static async Task Main()
         {
-            await using var driver = new PlaygroundDriver(Environment.GetEnvironmentVariable("FOCUSRGB_PLUGIN_DATA_DIRECTORY")
+            await using var plugin = new PlaygroundPlugin(Environment.GetEnvironmentVariable("FOCUSRGB_PLUGIN_DATA_DIRECTORY")
                 ?? throw new InvalidOperationException("Missing plugin data directory."));
-            await PluginServer.RunAsync(driver, Console.In, Console.Out, Console.Error);
+            await PluginServer.RunAsync(plugin, Console.In, Console.Out, Console.Error);
         }
 
         public async Task<InitializeResult> InitializeAsync(InitializeParameters parameters, CancellationToken cancellationToken)
